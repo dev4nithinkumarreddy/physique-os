@@ -1,5 +1,5 @@
 /* ============================================================
-   PHYSIQUE OS - MAIN APPLICATION CONTROLLER (PHASE 2)
+   PHYSIQUE OS - MAIN APPLICATION CONTROLLER (GROQ AI INTEGRATED)
    ============================================================ */
 
 import { store, presetRoutines } from './store.js';
@@ -9,6 +9,7 @@ import { generateInsights } from './insights.js';
 import { modal } from './modal.js';
 import { focusMode } from './focusMode.js';
 import { getCoachAnswer, presetCoachQuestions } from './coachAssistant.js';
+import { GroqService } from './groqService.js';
 
 class PhysiqueApp {
   constructor() {
@@ -33,6 +34,7 @@ class PhysiqueApp {
       todayDate: document.getElementById('todayDate'),
       routineSelect: document.getElementById('routineSelect'),
       streakVal: document.getElementById('streakVal'),
+      aiStatusBadge: document.getElementById('aiStatusBadge'),
 
       // Weight
       weightVal: document.getElementById('weightVal'),
@@ -105,17 +107,16 @@ class PhysiqueApp {
       bdLightLbl: document.getElementById('bdLightLbl'),
 
       // Insights
-      insightList: document.getElementById('insightList')
+      insightList: document.getElementById('insightList'),
+      btnAiBriefing: document.getElementById('btnAiBriefing')
     };
 
-    // Populate Routine Select Dropdown options
     if (this.dom.routineSelect) {
       this.dom.routineSelect.innerHTML = presetRoutines.map(r => `
         <option value="${r.id}">${r.name}</option>
       `).join('');
     }
 
-    // Format header date
     if (this.dom.todayDate) {
       const formatted = new Date().toLocaleDateString('en-IN', {
         weekday: 'long',
@@ -127,7 +128,6 @@ class PhysiqueApp {
   }
 
   bindEvents() {
-    // Action Buttons
     document.getElementById('btnLogWeight')?.addEventListener('click', () => modal.openWeightModal());
     document.getElementById('btnLogMeas')?.addEventListener('click', () => modal.openBodyMeasurementsModal());
     document.getElementById('btnAddMeal')?.addEventListener('click', () => modal.openFoodLibraryModal());
@@ -136,15 +136,42 @@ class PhysiqueApp {
     document.getElementById('btnOpenSettings')?.addEventListener('click', () => modal.openSettingsModal());
     document.getElementById('btnFocusMode')?.addEventListener('click', () => focusMode.open());
 
-    // Routine Dropdown change
     this.dom.routineSelect?.addEventListener('change', (e) => {
       store.setRoutine(e.target.value);
     });
 
-    // Water Quick Add
     document.getElementById('btnAddWater250')?.addEventListener('click', () => store.addWater(0.25));
     document.getElementById('btnAddWater500')?.addEventListener('click', () => store.addWater(0.5));
     document.getElementById('btnAddWater1L')?.addEventListener('click', () => store.addWater(1.0));
+
+    // AI Daily Briefing Button
+    this.dom.btnAiBriefing?.addEventListener('click', async () => {
+      if (!GroqService.hasKey()) {
+        this.showToast('💡 Please configure your Groq API Key in Settings ⚙️ to enable AI Briefings!');
+        modal.openSettingsModal();
+        return;
+      }
+
+      const listEl = this.dom.insightList;
+      if (listEl) {
+        listEl.innerHTML = `<div class="insight-item"><div class="dot-mark pulse-glow"></div>⚡ Requesting live AI Briefing from Groq Llama 3...</div>`;
+      }
+
+      try {
+        const briefingText = await GroqService.generateDailyBriefing(store.state);
+        if (listEl) {
+          listEl.innerHTML = `
+            <div class="insight-item" style="border-color:var(--gold); background:rgba(255,194,75,0.06);">
+              <div class="dot-mark" style="background:var(--gold)"></div>
+              <div><b>⚡ Groq AI Daily Critique:</b><br/>${briefingText.replace(/\n/g, '<br/>')}</div>
+            </div>
+          ` + listEl.innerHTML;
+        }
+      } catch (err) {
+        this.showToast(`Error generating briefing: ${err.message}`);
+        this.renderInsights(store.state);
+      }
+    });
   }
 
   initTimer() {
@@ -188,26 +215,45 @@ class PhysiqueApp {
 
     if (!toggle || !drawer) return;
 
+    const chatHistory = [];
+
     toggle.addEventListener('click', () => drawer.classList.toggle('active'));
     closeBtn?.addEventListener('click', () => drawer.classList.remove('active'));
 
     const addMsg = (text, sender = 'bot') => {
       const div = document.createElement('div');
       div.className = `chat-msg ${sender}`;
-      div.innerHTML = text;
+      div.innerHTML = text.replace(/\n/g, '<br/>');
       messages.appendChild(div);
       messages.scrollTop = messages.scrollHeight;
     };
 
-    const handleSend = () => {
+    const handleSend = async () => {
       const q = input.value.trim();
       if (!q) return;
+
       addMsg(q, 'user');
       input.value = '';
-      setTimeout(() => {
-        const ans = getCoachAnswer(q, store.state);
+
+      const typingMsg = document.createElement('div');
+      typingMsg.className = 'chat-msg bot';
+      typingMsg.innerHTML = '⚡ <i>Coach Forge is thinking...</i>';
+      messages.appendChild(typingMsg);
+      messages.scrollTop = messages.scrollHeight;
+
+      try {
+        const ans = await getCoachAnswer(q, store.state, chatHistory);
+        typingMsg.remove();
         addMsg(ans, 'bot');
-      }, 400);
+
+        // Keep chat history for context
+        chatHistory.push({ role: 'user', content: q });
+        chatHistory.push({ role: 'assistant', content: ans });
+        if (chatHistory.length > 10) chatHistory.splice(0, 2);
+      } catch (err) {
+        typingMsg.remove();
+        addMsg(`Error: ${err.message}`, 'bot');
+      }
     };
 
     sendBtn?.addEventListener('click', handleSend);
@@ -215,7 +261,6 @@ class PhysiqueApp {
       if (e.key === 'Enter') handleSend();
     });
 
-    // Render preset chips
     const presetsDiv = document.getElementById('coachChatPresets');
     if (presetsDiv) {
       presetsDiv.innerHTML = presetCoachQuestions.map(p => `
@@ -255,14 +300,23 @@ class PhysiqueApp {
   render(state) {
     const { profile, daily, weightLogs, bodyMeasurements, sleepHistory, activeRoutineId } = state;
 
-    // 1. Header & Profile
+    // Header & AI Status Badge
     if (this.dom.avatarLetter) this.dom.avatarLetter.textContent = profile.avatarLetter || 'N';
     if (this.dom.profileName) this.dom.profileName.textContent = `${profile.name.toUpperCase()} — PHYSIQUE OS`;
     if (this.dom.profileSub) this.dom.profileSub.textContent = `${profile.phase} · ${profile.experience} · ${profile.workoutType}`;
     if (this.dom.streakVal) this.dom.streakVal.textContent = profile.streakDays || 0;
     if (this.dom.routineSelect) this.dom.routineSelect.value = activeRoutineId || 'r1';
 
-    // 2. Body Weight
+    if (this.dom.aiStatusBadge) {
+      if (GroqService.hasKey()) {
+        this.dom.aiStatusBadge.style.display = 'inline-flex';
+        this.dom.aiStatusBadge.innerHTML = `⚡ AI Active (${GroqService.getModel().split('-')[0]})`;
+      } else {
+        this.dom.aiStatusBadge.style.display = 'none';
+      }
+    }
+
+    // Weight
     const currentWeight = weightLogs.length > 0 ? weightLogs[weightLogs.length - 1].weight : profile.startWeight;
     if (this.dom.weightVal) this.dom.weightVal.textContent = currentWeight.toFixed(1);
     
@@ -276,7 +330,6 @@ class PhysiqueApp {
       }
     }
 
-    // Weight Progress Fill
     const totalDiff = Math.abs(profile.startWeight - profile.targetWeight);
     const achievedDiff = Math.abs(profile.startWeight - currentWeight);
     const weightPct = totalDiff > 0 ? Math.min(100, Math.max(0, (achievedDiff / totalDiff) * 100)) : 100;
@@ -284,10 +337,8 @@ class PhysiqueApp {
     if (this.dom.weightStartLbl) this.dom.weightStartLbl.textContent = `${profile.startWeight.toFixed(1)} kg start`;
     if (this.dom.weightTargetLbl) this.dom.weightTargetLbl.textContent = `${profile.targetWeight.toFixed(1)} kg target`;
 
-    // Sparkline Chart
     this.renderSparkline(weightLogs);
 
-    // Body Measurements
     if (bodyMeasurements && bodyMeasurements.length > 0) {
       const lastM = bodyMeasurements[bodyMeasurements.length - 1];
       if (this.dom.measWaist) this.dom.measWaist.textContent = `${lastM.waist} cm`;
@@ -296,7 +347,7 @@ class PhysiqueApp {
       if (this.dom.measHips) this.dom.measHips.textContent = `${lastM.hips} cm`;
     }
 
-    // 3. Calories & Macros
+    // Calories & Macros
     let calEaten = 0, pEaten = 0, cEaten = 0, fEaten = 0;
     daily.meals.forEach(m => {
       if (m.eaten) {
@@ -330,21 +381,15 @@ class PhysiqueApp {
     if (this.dom.fTarget) this.dom.fTarget.textContent = `/${profile.fatTarget}g`;
     if (this.dom.fFill) this.dom.fFill.style.width = `${Math.min(100, (fEaten / profile.fatTarget) * 100)}%`;
 
-    // 4. Workout Session
     this.renderExercises(daily.exercises, daily.activeExerciseId);
 
-    // 5. Water
     if (this.dom.waterVal) this.dom.waterVal.textContent = (daily.water || 0).toFixed(1);
     if (this.dom.waterTargetLbl) this.dom.waterTargetLbl.textContent = `/ ${profile.waterTarget.toFixed(1)} L`;
     this.renderGlasses(daily.water || 0, profile.waterTarget, profile.glassSize || 0.5);
 
-    // 6. Meals
     this.renderMeals(daily.meals);
-
-    // 7. Supplements
     this.renderSupplements(daily.supplements);
 
-    // 8. Sleep
     const sleepObj = daily.sleepLastNight || { hours: 8.0, window: '12:00 AM – 8:00 AM', deepPct: 22, remPct: 20, lightPct: 58 };
     if (this.dom.sleepLastVal) this.dom.sleepLastVal.textContent = `${Math.floor(sleepObj.hours)}h ${Math.round((sleepObj.hours % 1) * 60)}m`;
     if (this.dom.sleepLastWindow) this.dom.sleepLastWindow.textContent = `Last night · ${sleepObj.window}`;
@@ -366,7 +411,6 @@ class PhysiqueApp {
     if (this.dom.bdRemLbl) this.dom.bdRemLbl.textContent = `REM ${sleepObj.remPct}%`;
     if (this.dom.bdLightLbl) this.dom.bdLightLbl.textContent = `Light ${sleepObj.lightPct}%`;
 
-    // 9. Coach Insights
     this.renderInsights(state);
   }
 
@@ -496,7 +540,7 @@ class PhysiqueApp {
     
     supplements.forEach(s => {
       const row = document.createElement('div');
-      row.className = 'supp-item';
+      row.className = `supp-item`;
       row.innerHTML = `
         <div class="supp-check ${s.done ? 'done' : ''}" data-supp="${s.id}">${s.done ? '✓' : ''}</div>
         <div class="supp-time">${s.time}</div>

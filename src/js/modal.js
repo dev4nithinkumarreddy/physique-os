@@ -1,9 +1,10 @@
 /* ============================================================
-   PHYSIQUE OS - MODAL DIALOGS CONTROLLER (PHASE 2)
+   PHYSIQUE OS - MODAL DIALOGS CONTROLLER (GROQ ENABLED)
    ============================================================ */
 
 import { store } from './store.js';
 import { foodDatabase, searchFoods } from './foodLibrary.js';
+import { GroqService } from './groqService.js';
 
 class ModalController {
   constructor() {
@@ -334,12 +335,37 @@ class ModalController {
 
   openSettingsModal() {
     const p = store.state.profile;
+    const currentGroqKey = GroqService.getKey();
+    const currentModel = GroqService.getModel();
+
     const html = `
       <form id="settingsForm">
         <div class="form-group">
           <label>Profile Name</label>
           <input type="text" id="setpName" class="form-control" value="${p.name}" required />
         </div>
+
+        <div style="background:rgba(255,106,61,0.06); border:1px solid rgba(255,106,61,0.25); border-radius:12px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:700; color:var(--ember); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px;">⚡ Groq AI Integration</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Groq API Key</label>
+            <div style="display:flex; gap:8px;">
+              <input type="password" id="setGroqKey" class="form-control" value="${currentGroqKey}" placeholder="gsk_..." style="flex:1;" />
+              <button type="button" class="btn-secondary" id="btnTestGroqKey" style="width:auto; padding:0 12px; font-size:12px;">Test</button>
+            </div>
+            <div id="groqTestStatus" style="font-size:11.5px; margin-top:4px;"></div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>AI Model</label>
+            <select id="setGroqModel" class="form-control">
+              <option value="llama-3.3-70b-versatile" ${currentModel==='llama-3.3-70b-versatile'?'selected':''}>Llama 3.3 70B Versatile (Recommended)</option>
+              <option value="llama3-70b-8192" ${currentModel==='llama3-70b-8192'?'selected':''}>Llama 3 70B</option>
+              <option value="llama3-8b-8192" ${currentModel==='llama3-8b-8192'?'selected':''}>Llama 3 8B (Fastest)</option>
+              <option value="mixtral-8x7b-32768" ${currentModel==='mixtral-8x7b-32768'?'selected':''}>Mixtral 8x7B</option>
+            </select>
+          </div>
+        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label>Calorie Goal (kcal)</label>
@@ -380,8 +406,29 @@ class ModalController {
     `;
     this.open('Settings & Goals', html);
 
+    document.getElementById('btnTestGroqKey')?.addEventListener('click', async () => {
+      const keyVal = document.getElementById('setGroqKey').value;
+      const statusEl = document.getElementById('groqTestStatus');
+      statusEl.textContent = 'Testing connection...';
+      statusEl.style.color = 'var(--gold)';
+      const ok = await GroqService.testApiKey(keyVal);
+      if (ok) {
+        statusEl.textContent = '✓ Groq API Key Valid & Connected!';
+        statusEl.style.color = 'var(--green)';
+      } else {
+        statusEl.textContent = '✗ Invalid API Key or network error.';
+        statusEl.style.color = 'var(--red)';
+      }
+    });
+
     document.getElementById('settingsForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const newKey = document.getElementById('setGroqKey').value;
+      const newModel = document.getElementById('setGroqModel').value;
+      
+      GroqService.setKey(newKey);
+      GroqService.setModel(newModel);
+
       store.updateProfile({
         name: document.getElementById('setpName').value,
         avatarLetter: document.getElementById('setpName').value.charAt(0).toUpperCase() || 'N',

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Physique OS — Body Recomposition Operating System</title>
-  <meta name="description" content="Physique OS is an all-in-one body recomposition tracker with live workout animations, macro rings, water matrix, sleep analytics, food library, and personalized coaching insights.">
+  <meta name="description" content="Physique OS is an all-in-one body recomposition tracker with live workout animations, macro rings, water matrix, sleep analytics, food library, Groq AI coach, and personalized insights.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,6 +28,7 @@
     <div class="header-right">
       <div class="pill-btn" id="todayDate"><b>Today</b></div>
       <select class="routine-select" id="routineSelect" aria-label="Select Workout Split"></select>
+      <div class="pill-btn" id="aiStatusBadge" style="display:none; color:var(--green); border-color:rgba(92,224,160,0.4); background:rgba(92,224,160,0.1);">⚡ AI Active</div>
       <div class="streak-pill">🔥 <span id="streakVal" class="num">4</span> day streak</div>
       <button class="icon-btn" id="btnOpenSettings" title="Profile Settings & Backup" aria-label="Settings">⚙️</button>
     </div>
@@ -222,6 +223,7 @@
     <section class="card c-insight">
       <div class="card-header">
         <div class="card-title"><span class="icon">🎯</span><span>Coach Forge Insights</span></div>
+        <button class="card-action-btn" id="btnAiBriefing" style="background:linear-gradient(135deg, var(--ember), var(--gold)); color:#0A0E1A; border:none; font-weight:700;">✨ AI Briefing</button>
       </div>
       <div class="insight-list" id="insightList"></div>
     </section>
@@ -234,7 +236,7 @@
   <button class="coach-chat-toggle" id="coachChatToggle" title="Ask Coach Forge Assistant" aria-label="Open Coach Chat">💬</button>
   <div class="coach-chat-drawer" id="coachChatDrawer">
     <div class="coach-chat-header">
-      <span>🤖 Coach Forge AI Assistant</span>
+      <span>⚡ Coach Forge AI Assistant</span>
       <button class="close-btn" id="coachChatClose" style="width:24px; height:24px; font-size:14px;">&times;</button>
     </div>
     <div class="coach-chat-messages" id="coachChatMessages">
@@ -242,7 +244,7 @@
     </div>
     <div id="coachChatPresets" style="padding:6px 10px; background:rgba(255,255,255,0.02); display:flex; flex-wrap:wrap;"></div>
     <div class="coach-chat-input-row">
-      <input type="text" id="coachChatInput" class="coach-chat-input" placeholder="Ask a question..." />
+      <input type="text" id="coachChatInput" class="coach-chat-input" placeholder="Ask Groq AI Coach..." />
       <button class="coach-chat-send" id="coachChatSend">Ask</button>
     </div>
   </div>

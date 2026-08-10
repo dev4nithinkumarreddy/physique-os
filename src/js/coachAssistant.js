@@ -1,6 +1,8 @@
 /* ============================================================
-   PHYSIQUE OS - INTERACTIVE COACH FORGE ASSISTANT WIDGET
+   PHYSIQUE OS - COACH FORGE ASSISTANT WIDGET (GROQ AI POWERED)
    ============================================================ */
+
+import { GroqService } from './groqService.js';
 
 export const presetCoachQuestions = [
   {
@@ -25,10 +27,20 @@ export const presetCoachQuestions = [
   }
 ];
 
-export function getCoachAnswer(questionText, state) {
+export async function getCoachAnswer(questionText, state, history = []) {
+  // If Groq API Key is configured, use Groq Llama AI Inference!
+  if (GroqService.hasKey()) {
+    try {
+      const response = await GroqService.chatCompletion(questionText, state, history);
+      return response;
+    } catch (err) {
+      console.warn('Groq API Call Failed, using local fallback:', err);
+    }
+  }
+
+  // Local Rule Engine Fallback
   const qLower = questionText.toLowerCase();
   
-  // Custom dynamic rules based on current metrics
   if (qLower.includes('protein') || qLower.includes('missing protein')) {
     const proteinTarget = state.profile.proteinTarget || 150;
     let eaten = 0;
@@ -45,7 +57,6 @@ export function getCoachAnswer(questionText, state) {
     return `Your sleep is looking solid (${sleep}h logged). Keep bedtimes consistent within 30 minutes every night for maximum growth hormone output!`;
   }
 
-  // Match preset question
   const match = presetCoachQuestions.find(p => qLower.includes(p.q.toLowerCase().substring(0, 15)));
   if (match) return match.a;
 
