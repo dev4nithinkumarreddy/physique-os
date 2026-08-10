@@ -1,18 +1,21 @@
 /* ============================================================
-   PHYSIQUE OS - MAIN APPLICATION CONTROLLER
+   PHYSIQUE OS - MAIN APPLICATION CONTROLLER (PHASE 2)
    ============================================================ */
 
-import { store } from './store.js';
+import { store, presetRoutines } from './store.js';
 import { getAnimationSVG } from './animations.js';
 import { timer } from './timer.js';
 import { generateInsights } from './insights.js';
 import { modal } from './modal.js';
+import { focusMode } from './focusMode.js';
+import { getCoachAnswer, presetCoachQuestions } from './coachAssistant.js';
 
 class PhysiqueApp {
   constructor() {
     this.initDOM();
     this.bindEvents();
     this.initTimer();
+    this.initCoachChat();
     
     // Subscribe to store updates
     store.subscribe((state) => this.render(state));
@@ -28,7 +31,7 @@ class PhysiqueApp {
       profileName: document.getElementById('profileName'),
       profileSub: document.getElementById('profileSub'),
       todayDate: document.getElementById('todayDate'),
-      sessionTitle: document.getElementById('sessionTitle'),
+      routineSelect: document.getElementById('routineSelect'),
       streakVal: document.getElementById('streakVal'),
 
       // Weight
@@ -38,6 +41,12 @@ class PhysiqueApp {
       weightStartLbl: document.getElementById('weightStartLbl'),
       weightTargetLbl: document.getElementById('weightTargetLbl'),
       sparklineSvg: document.getElementById('sparklineSvg'),
+
+      // Body Measurements
+      measWaist: document.getElementById('measWaist'),
+      measChest: document.getElementById('measChest'),
+      measBiceps: document.getElementById('measBiceps'),
+      measHips: document.getElementById('measHips'),
 
       // Calories
       calEaten: document.getElementById('calEaten'),
@@ -63,6 +72,7 @@ class PhysiqueApp {
       stageName: document.getElementById('stageName'),
       stageTags: document.getElementById('stageTags'),
       stageCue: document.getElementById('stageCue'),
+      btnFocusMode: document.getElementById('btnFocusMode'),
 
       // Timer
       timerDisplay: document.getElementById('timerDisplay'),
@@ -98,6 +108,13 @@ class PhysiqueApp {
       insightList: document.getElementById('insightList')
     };
 
+    // Populate Routine Select Dropdown options
+    if (this.dom.routineSelect) {
+      this.dom.routineSelect.innerHTML = presetRoutines.map(r => `
+        <option value="${r.id}">${r.name}</option>
+      `).join('');
+    }
+
     // Format header date
     if (this.dom.todayDate) {
       const formatted = new Date().toLocaleDateString('en-IN', {
@@ -112,10 +129,17 @@ class PhysiqueApp {
   bindEvents() {
     // Action Buttons
     document.getElementById('btnLogWeight')?.addEventListener('click', () => modal.openWeightModal());
-    document.getElementById('btnAddMeal')?.addEventListener('click', () => modal.openAddMealModal());
+    document.getElementById('btnLogMeas')?.addEventListener('click', () => modal.openBodyMeasurementsModal());
+    document.getElementById('btnAddMeal')?.addEventListener('click', () => modal.openFoodLibraryModal());
     document.getElementById('btnAddExercise')?.addEventListener('click', () => modal.openAddExerciseModal());
     document.getElementById('btnLogSleep')?.addEventListener('click', () => modal.openSleepModal());
     document.getElementById('btnOpenSettings')?.addEventListener('click', () => modal.openSettingsModal());
+    document.getElementById('btnFocusMode')?.addEventListener('click', () => focusMode.open());
+
+    // Routine Dropdown change
+    this.dom.routineSelect?.addEventListener('change', (e) => {
+      store.setRoutine(e.target.value);
+    });
 
     // Water Quick Add
     document.getElementById('btnAddWater250')?.addEventListener('click', () => store.addWater(0.25));
@@ -154,6 +178,59 @@ class PhysiqueApp {
     timer.setDuration(45);
   }
 
+  initCoachChat() {
+    const toggle = document.getElementById('coachChatToggle');
+    const drawer = document.getElementById('coachChatDrawer');
+    const closeBtn = document.getElementById('coachChatClose');
+    const sendBtn = document.getElementById('coachChatSend');
+    const input = document.getElementById('coachChatInput');
+    const messages = document.getElementById('coachChatMessages');
+
+    if (!toggle || !drawer) return;
+
+    toggle.addEventListener('click', () => drawer.classList.toggle('active'));
+    closeBtn?.addEventListener('click', () => drawer.classList.remove('active'));
+
+    const addMsg = (text, sender = 'bot') => {
+      const div = document.createElement('div');
+      div.className = `chat-msg ${sender}`;
+      div.innerHTML = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    };
+
+    const handleSend = () => {
+      const q = input.value.trim();
+      if (!q) return;
+      addMsg(q, 'user');
+      input.value = '';
+      setTimeout(() => {
+        const ans = getCoachAnswer(q, store.state);
+        addMsg(ans, 'bot');
+      }, 400);
+    };
+
+    sendBtn?.addEventListener('click', handleSend);
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSend();
+    });
+
+    // Render preset chips
+    const presetsDiv = document.getElementById('coachChatPresets');
+    if (presetsDiv) {
+      presetsDiv.innerHTML = presetCoachQuestions.map(p => `
+        <button class="card-action-btn coach-preset-chip" style="font-size:11px; margin:2px;">${p.q}</button>
+      `).join('');
+
+      presetsDiv.querySelectorAll('.coach-preset-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          input.value = btn.textContent;
+          handleSend();
+        });
+      });
+    }
+  }
+
   showToast(msg) {
     let container = document.getElementById('toastContainer');
     if (!container) {
@@ -176,19 +253,19 @@ class PhysiqueApp {
   }
 
   render(state) {
-    const { profile, daily, weightLogs, sleepHistory } = state;
+    const { profile, daily, weightLogs, bodyMeasurements, sleepHistory, activeRoutineId } = state;
 
     // 1. Header & Profile
     if (this.dom.avatarLetter) this.dom.avatarLetter.textContent = profile.avatarLetter || 'N';
     if (this.dom.profileName) this.dom.profileName.textContent = `${profile.name.toUpperCase()} — PHYSIQUE OS`;
     if (this.dom.profileSub) this.dom.profileSub.textContent = `${profile.phase} · ${profile.experience} · ${profile.workoutType}`;
     if (this.dom.streakVal) this.dom.streakVal.textContent = profile.streakDays || 0;
+    if (this.dom.routineSelect) this.dom.routineSelect.value = activeRoutineId || 'r1';
 
     // 2. Body Weight
     const currentWeight = weightLogs.length > 0 ? weightLogs[weightLogs.length - 1].weight : profile.startWeight;
     if (this.dom.weightVal) this.dom.weightVal.textContent = currentWeight.toFixed(1);
     
-    // Weight Delta
     if (weightLogs.length > 1) {
       const prevWeight = weightLogs[weightLogs.length - 2].weight;
       const diff = (currentWeight - prevWeight).toFixed(1);
@@ -199,7 +276,7 @@ class PhysiqueApp {
       }
     }
 
-    // Weight Progress Bar
+    // Weight Progress Fill
     const totalDiff = Math.abs(profile.startWeight - profile.targetWeight);
     const achievedDiff = Math.abs(profile.startWeight - currentWeight);
     const weightPct = totalDiff > 0 ? Math.min(100, Math.max(0, (achievedDiff / totalDiff) * 100)) : 100;
@@ -207,8 +284,17 @@ class PhysiqueApp {
     if (this.dom.weightStartLbl) this.dom.weightStartLbl.textContent = `${profile.startWeight.toFixed(1)} kg start`;
     if (this.dom.weightTargetLbl) this.dom.weightTargetLbl.textContent = `${profile.targetWeight.toFixed(1)} kg target`;
 
-    // Weight Sparkline SVG
+    // Sparkline Chart
     this.renderSparkline(weightLogs);
+
+    // Body Measurements
+    if (bodyMeasurements && bodyMeasurements.length > 0) {
+      const lastM = bodyMeasurements[bodyMeasurements.length - 1];
+      if (this.dom.measWaist) this.dom.measWaist.textContent = `${lastM.waist} cm`;
+      if (this.dom.measChest) this.dom.measChest.textContent = `${lastM.chest} cm`;
+      if (this.dom.measBiceps) this.dom.measBiceps.textContent = `${lastM.biceps} cm`;
+      if (this.dom.measHips) this.dom.measHips.textContent = `${lastM.hips} cm`;
+    }
 
     // 3. Calories & Macros
     let calEaten = 0, pEaten = 0, cEaten = 0, fEaten = 0;
@@ -226,14 +312,12 @@ class PhysiqueApp {
     if (this.dom.calRemaining) this.dom.calRemaining.textContent = `${Math.max(0, profile.calTarget - calEaten)} kcal`;
     if (this.dom.phaseTag) this.dom.phaseTag.textContent = profile.phase;
 
-    // Calorie Ring SVG offset
     if (this.dom.calRing) {
       const pct = Math.min(1, calEaten / profile.calTarget);
       const circumference = 314.159;
       this.dom.calRing.style.strokeDashoffset = circumference - (pct * circumference);
     }
 
-    // Macros
     if (this.dom.pEaten) this.dom.pEaten.textContent = pEaten;
     if (this.dom.pTarget) this.dom.pTarget.textContent = `/${profile.proteinTarget}g`;
     if (this.dom.pFill) this.dom.pFill.style.width = `${Math.min(100, (pEaten / profile.proteinTarget) * 100)}%`;
@@ -274,7 +358,6 @@ class PhysiqueApp {
 
     this.renderSleepChart(sleepHistory, profile.sleepGoal);
 
-    // Sleep Breakdown
     if (this.dom.bdDeepSeg) this.dom.bdDeepSeg.style.width = `${sleepObj.deepPct}%`;
     if (this.dom.bdRemSeg) this.dom.bdRemSeg.style.width = `${sleepObj.remPct}%`;
     if (this.dom.bdLightSeg) this.dom.bdLightSeg.style.width = `${sleepObj.lightPct}%`;
@@ -335,7 +418,6 @@ class PhysiqueApp {
       this.dom.exList.appendChild(row);
     });
 
-    // Checkbox & selection event bindings
     this.dom.exList.querySelectorAll('[data-check]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -349,7 +431,6 @@ class PhysiqueApp {
       });
     });
 
-    // Render Stage for active exercise
     const activeEx = exercises.find(e => e.id === activeId) || exercises[0];
     if (activeEx && this.dom.stageName) {
       this.dom.stageFigure.innerHTML = getAnimationSVG(activeEx.anim);
@@ -460,7 +541,6 @@ class PhysiqueApp {
   }
 }
 
-// Initialize application on DOMReady
 document.addEventListener('DOMContentLoaded', () => {
   window.physiqueApp = new PhysiqueApp();
 });

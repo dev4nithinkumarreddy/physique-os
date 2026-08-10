@@ -1,8 +1,9 @@
 /* ============================================================
-   PHYSIQUE OS - MODAL DIALOGS CONTROLLER
+   PHYSIQUE OS - MODAL DIALOGS CONTROLLER (PHASE 2)
    ============================================================ */
 
 import { store } from './store.js';
+import { foodDatabase, searchFoods } from './foodLibrary.js';
 
 class ModalController {
   constructor() {
@@ -50,7 +51,125 @@ class ModalController {
     this.backdrop.classList.remove('active');
   }
 
-  /* ----- SPECIFIC MODAL BUILDERS ----- */
+  /* ----- MODALS ----- */
+
+  openFoodLibraryModal() {
+    const html = `
+      <div>
+        <div class="form-group">
+          <input type="text" id="foodSearchInput" class="form-control" placeholder="Search Indian & Global foods (e.g. Paneer, Eggs, Whey)..." autofocus />
+        </div>
+        <div class="food-cat-pills" style="display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap;">
+          <button class="btn-water-add food-cat-btn active" data-cat="All">All</button>
+          <button class="btn-water-add food-cat-btn" data-cat="Protein">Protein</button>
+          <button class="btn-water-add food-cat-btn" data-cat="Carbs">Carbs</button>
+          <button class="btn-water-add food-cat-btn" data-cat="Fats">Fats</button>
+          <button class="btn-water-add food-cat-btn" data-cat="Snacks">Snacks</button>
+        </div>
+        <div id="foodResultsList" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+        <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px; text-align:center;">
+          <button class="btn-secondary" id="btnSwitchCustomMeal" style="font-size:12px;">+ Add Custom Meal Manually</button>
+        </div>
+      </div>
+    `;
+    this.open('High-Protein Food Library', html);
+
+    let activeCat = 'All';
+
+    const renderResults = () => {
+      const q = document.getElementById('foodSearchInput')?.value || '';
+      const list = searchFoods(q, activeCat);
+      const container = document.getElementById('foodResultsList');
+      if (!container) return;
+
+      container.innerHTML = list.map(item => `
+        <div class="food-item-row" style="display:flex; align-items:center; justify-content:space-between; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px;">
+          <div>
+            <div style="font-weight:600; font-size:13.5px;">${item.name}</div>
+            <div style="font-size:11.5px; color:var(--muted);">${item.unit} · ${item.cal} kcal</div>
+            <div style="font-size:11px; color:var(--ember); font-weight:600; margin-top:2px;">P ${item.p}g · C ${item.c}g · F ${item.f}g</div>
+          </div>
+          <button class="card-action-btn btn-add-food" data-id="${item.id}">+ Add Meal</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.btn-add-food').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const food = foodDatabase.find(f => f.id === btn.dataset.id);
+          if (food) {
+            store.addCustomMeal({
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              name: `${food.name} (${food.unit})`,
+              cal: food.cal,
+              p: food.p,
+              c: food.c,
+              f: food.f
+            });
+            this.close();
+          }
+        });
+      });
+    };
+
+    document.getElementById('foodSearchInput')?.addEventListener('input', renderResults);
+    
+    document.querySelectorAll('.food-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.food-cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        renderResults();
+      });
+    });
+
+    document.getElementById('btnSwitchCustomMeal')?.addEventListener('click', () => this.openAddMealModal());
+
+    renderResults();
+  }
+
+  openBodyMeasurementsModal() {
+    const last = store.state.bodyMeasurements.length > 0
+      ? store.state.bodyMeasurements[store.state.bodyMeasurements.length - 1]
+      : { waist: 82.5, chest: 99.0, biceps: 34.0, hips: 95.0 };
+
+    const html = `
+      <form id="measForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Waist (cm)</label>
+            <input type="number" step="0.5" id="mWaist" class="form-control" value="${last.waist}" required />
+          </div>
+          <div class="form-group">
+            <label>Chest (cm)</label>
+            <input type="number" step="0.5" id="mChest" class="form-control" value="${last.chest}" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Biceps (cm)</label>
+            <input type="number" step="0.5" id="mBiceps" class="form-control" value="${last.biceps}" required />
+          </div>
+          <div class="form-group">
+            <label>Hips (cm)</label>
+            <input type="number" step="0.5" id="mHips" class="form-control" value="${last.hips}" required />
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">Save Measurements Log</button>
+      </form>
+    `;
+    this.open('Body Circumference Log', html);
+
+    document.getElementById('measForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      store.logBodyMeasurements(
+        document.getElementById('mWaist').value,
+        document.getElementById('mChest').value,
+        document.getElementById('mBiceps').value,
+        document.getElementById('mHips').value
+      );
+      this.close();
+    });
+  }
 
   openWeightModal() {
     const lastWeight = store.state.weightLogs.length > 0 
@@ -78,10 +197,11 @@ class ModalController {
 
     document.getElementById('weightForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = document.getElementById('wVal').value;
-      const fat = document.getElementById('wFat').value;
-      const notes = document.getElementById('wNotes').value;
-      store.logWeight(val, fat, notes);
+      store.logWeight(
+        document.getElementById('wVal').value,
+        document.getElementById('wFat').value,
+        document.getElementById('wNotes').value
+      );
       this.close();
     });
   }

@@ -1,10 +1,45 @@
 /* ============================================================
-   PHYSIQUE OS - CENTRAL REACTIVE STORE & LOCALSTORAGE PERSISTENCE
+   PHYSIQUE OS - CENTRAL REACTIVE STORE & LOCALSTORAGE PERSISTENCE (PHASE 2)
    ============================================================ */
 
-const STORAGE_KEY = 'physique_os_state_v2';
+const STORAGE_KEY = 'physique_os_state_v3';
 
-// Default seed state for Nithin's profile
+// Preset Workout Splits
+export const presetRoutines = [
+  {
+    id: 'r1',
+    name: 'Full Body Burn',
+    exercises: [
+      { id: 'e1', name: 'Bodyweight Squat', sets: '3 × 15', tags: ['Quads', 'Glutes', 'Core'], cue: 'Sit back into your heels, chest tall, knees tracking over toes.', done: false, anim: 'squat' },
+      { id: 'e2', name: 'Push-Up', sets: '3 × 10', tags: ['Chest', 'Triceps', 'Core'], cue: 'Straight line from shoulders to heels — drop to knees if form breaks down.', done: false, anim: 'pushup' },
+      { id: 'e3', name: 'Walking Lunge', sets: '3 × 12/leg', tags: ['Quads', 'Glutes', 'Balance'], cue: 'Front knee stacked over ankle, drive through the front heel to stand.', done: false, anim: 'lunge' },
+      { id: 'e4', name: 'Glute Bridge', sets: '3 × 15', tags: ['Glutes', 'Hamstrings', 'Core'], cue: 'Squeeze glutes hard at the top, avoid overarching lower back.', done: false, anim: 'bridge' },
+      { id: 'e5', name: 'Plank Hold', sets: '3 × 30s', tags: ['Core', 'Shoulders'], cue: 'Ribs pulled down, glutes tight, keep breathing steady throughout.', done: false, anim: 'plank' }
+    ]
+  },
+  {
+    id: 'r2',
+    name: 'Upper Body Hypertrophy',
+    exercises: [
+      { id: 'e21', name: 'Push-Up (Standard/Decline)', sets: '4 × 12', tags: ['Chest', 'Triceps'], cue: 'Controlled 2-second negative down, explosive press up.', done: false, anim: 'pushup' },
+      { id: 'e22', name: 'Pike Push-Up', sets: '3 × 10', tags: ['Shoulders', 'Triceps'], cue: 'Hips high in A-frame, lower head towards ground in front of hands.', done: false, anim: 'pike' },
+      { id: 'e23', name: 'Bench / Chair Dips', sets: '3 × 15', tags: ['Triceps', 'Chest'], cue: 'Keep elbows tucked back, chest open, press up through palms.', done: false, anim: 'dips' },
+      { id: 'e24', name: 'Plank Shoulder Taps', sets: '3 × 20 taps', tags: ['Core', 'Shoulders'], cue: 'Wide stance with feet, minimize hip sway while tapping shoulders.', done: false, anim: 'plank' }
+    ]
+  },
+  {
+    id: 'r3',
+    name: 'Lower Body & Core Focus',
+    exercises: [
+      { id: 'e31', name: 'Jump / Tempo Squat', sets: '4 × 15', tags: ['Quads', 'Glutes'], cue: 'Pause 2 seconds at the bottom before driving up powerfully.', done: false, anim: 'squat' },
+      { id: 'e32', name: 'Walking Lunge', sets: '3 × 15/leg', tags: ['Quads', 'Glutes'], cue: 'Keep torso upright, take long steps for glute focus.', done: false, anim: 'lunge' },
+      { id: 'e33', name: 'Single-Leg Glute Bridge', sets: '3 × 12/leg', tags: ['Glutes', 'Hamstrings'], cue: 'Drive through working heel, lift hips level.', done: false, anim: 'bridge' },
+      { id: 'e34', name: 'Plank Hold', sets: '3 × 45s', tags: ['Core'], cue: 'Contract glutes and quads tight to lock pelvic alignment.', done: false, anim: 'plank' }
+    ]
+  }
+];
+
+// Default seed state
 const defaultState = {
   profile: {
     name: 'Nithin',
@@ -25,6 +60,7 @@ const defaultState = {
     streakDays: 4,
     lastActiveDate: new Date().toISOString().split('T')[0]
   },
+  activeRoutineId: 'r1',
   weightLogs: [
     { date: '2026-06-25', weight: 75.0, fatPct: 22.0 },
     { date: '2026-07-05', weight: 74.6, fatPct: 21.6 },
@@ -33,6 +69,15 @@ const defaultState = {
     { date: '2026-08-01', weight: 73.4, fatPct: 20.4 },
     { date: '2026-08-10', weight: 73.0, fatPct: 20.0 }
   ],
+  bodyMeasurements: [
+    { date: '2026-07-01', waist: 85.0, chest: 98.0, biceps: 33.5, hips: 97.0 },
+    { date: '2026-08-10', waist: 82.5, chest: 99.0, biceps: 34.2, hips: 95.5 }
+  ],
+  prLogs: {
+    'Bodyweight Squat': '15 reps',
+    'Push-Up': '10 reps',
+    'Plank Hold': '30 sec'
+  },
   daily: {
     date: new Date().toISOString().split('T')[0],
     water: 0,
@@ -46,13 +91,7 @@ const defaultState = {
       { id: 's2', time: '1:30 PM', name: 'Omega-3 Fish Oil', dose: '1000mg post lunch', done: false },
       { id: 's3', time: '10:00 PM', name: 'Magnesium Glycinate', dose: '200mg before bed', done: false }
     ],
-    exercises: [
-      { id: 'e1', name: 'Bodyweight Squat', sets: '3 × 15', tags: ['Quads', 'Glutes', 'Core'], cue: 'Sit back into your heels, chest tall, knees tracking over toes.', done: false, anim: 'squat' },
-      { id: 'e2', name: 'Push-Up', sets: '3 × 10', tags: ['Chest', 'Triceps', 'Core'], cue: 'Straight line from shoulders to heels — drop to knees if form breaks down.', done: false, anim: 'pushup' },
-      { id: 'e3', name: 'Walking Lunge', sets: '3 × 12/leg', tags: ['Quads', 'Glutes', 'Balance'], cue: 'Front knee stacked over ankle, drive through the front heel to stand.', done: false, anim: 'lunge' },
-      { id: 'e4', name: 'Glute Bridge', sets: '3 × 15', tags: ['Glutes', 'Hamstrings', 'Core'], cue: 'Squeeze glutes hard at the top, avoid overarching lower back.', done: false, anim: 'bridge' },
-      { id: 'e5', name: 'Plank Hold', sets: '3 × 30s', tags: ['Core', 'Shoulders'], cue: 'Ribs pulled down, glutes tight, keep breathing steady throughout.', done: false, anim: 'plank' }
-    ],
+    exercises: JSON.parse(JSON.stringify(presetRoutines[0].exercises)),
     activeExerciseId: 'e1',
     sleepLastNight: {
       hours: 8.0,
@@ -85,7 +124,6 @@ class Store {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Merge defaults to ensure backwards compatibility if new fields added
         return {
           ...defaultState,
           ...parsed,
@@ -122,9 +160,8 @@ class Store {
   checkDailyRollover() {
     const today = new Date().toISOString().split('T')[0];
     if (this.state.profile.lastActiveDate !== today) {
-      // Check if user completed workout yesterday to update streak
       const allExDone = this.state.daily.exercises.every(e => e.done);
-      if (allExDone) {
+      if (allExDone && this.state.daily.exercises.length > 0) {
         this.state.profile.streakDays += 1;
       }
 
@@ -138,8 +175,18 @@ class Store {
     }
   }
 
-  /* ----- MUTATION METHODS ----- */
-  
+  /* ----- MUTATIONS ----- */
+
+  setRoutine(routineId) {
+    const routine = presetRoutines.find(r => r.id === routineId);
+    if (routine) {
+      this.state.activeRoutineId = routineId;
+      this.state.daily.exercises = JSON.parse(JSON.stringify(routine.exercises));
+      this.state.daily.activeExerciseId = routine.exercises[0]?.id || '';
+      this.saveState();
+    }
+  }
+
   toggleMeal(mealId) {
     const meal = this.state.daily.meals.find(m => m.id === mealId);
     if (meal) {
@@ -213,18 +260,6 @@ class Store {
     }
   }
 
-  addCustomSupplement(suppObj) {
-    const newSupp = {
-      id: 's_' + Date.now(),
-      time: suppObj.time || '8:00 AM',
-      name: suppObj.name || 'New Supplement',
-      dose: suppObj.dose || '1 dose',
-      done: false
-    };
-    this.state.daily.supplements.push(newSupp);
-    this.saveState();
-  }
-
   logWeight(weight, fatPct, notes) {
     const today = new Date().toISOString().split('T')[0];
     const existingIndex = this.state.weightLogs.findIndex(w => w.date === today);
@@ -235,16 +270,26 @@ class Store {
     } else {
       this.state.weightLogs.push(entry);
     }
-    
-    // Keep sorted by date
     this.state.weightLogs.sort((a, b) => new Date(a.date) - new Date(b.date));
+    this.saveState();
+  }
+
+  logBodyMeasurements(waist, chest, biceps, hips) {
+    const today = new Date().toISOString().split('T')[0];
+    const entry = {
+      date: today,
+      waist: parseFloat(waist) || 0,
+      chest: parseFloat(chest) || 0,
+      biceps: parseFloat(biceps) || 0,
+      hips: parseFloat(hips) || 0
+    };
+    this.state.bodyMeasurements.push(entry);
     this.saveState();
   }
 
   logSleep(hours, windowText) {
     this.state.daily.sleepLastNight.hours = parseFloat(hours);
     if (windowText) this.state.daily.sleepLastNight.window = windowText;
-    // Update last day of 7-day sleep history
     if (this.state.sleepHistory.length > 0) {
       this.state.sleepHistory[this.state.sleepHistory.length - 1].hours = parseFloat(hours);
     }
