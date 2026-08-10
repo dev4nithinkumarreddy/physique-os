@@ -8,6 +8,17 @@ const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
 
 export class GroqService {
   static getKey() {
+    // Auto-detect if groq_key is provided via URL parameter e.g. ?groq_key=gsk_...
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlKey = urlParams.get('groq_key');
+      if (urlKey) {
+        this.setKey(urlKey);
+        // Clean URL bar without page reload
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (e) {}
+
     return localStorage.getItem(GROQ_STORAGE_KEY) || '';
   }
 
@@ -52,7 +63,7 @@ export class GroqService {
     const sleepDebt = Math.max(0, profile.sleepGoal - sleepHours);
     const lastMeas = bodyMeasurements.length > 0 ? bodyMeasurements[bodyMeasurements.length - 1] : null;
 
-    return `You are Coach Forge, an elite Body Recomposition AI Coach powered by Groq. You specialize in evidence-based progressive overload bodyweight training, Indian high-protein nutrition, fat loss, and muscle retention.
+    return `You are Coach Forge, an elite Body Recomposition AI Coach powered by Groq (Llama 3.3 70B). You specialize in evidence-based progressive overload bodyweight training, Indian high-protein nutrition, fat loss, and muscle retention.
 
 USER PROFILE & LIVE TODAY METRICS:
 - Name: ${profile.name}
