@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Physique OS — Recomposition & Fitness Operating System</title>
+  <meta name="description" content="Physique OS is an all-in-one body recomposition tracker with live workout animations, macro rings, water matrix, sleep analytics, and personalized coaching insights.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/css/main.css">
+  <link rel="stylesheet" href="/src/css/components.css">
+  <link rel="stylesheet" href="/src/css/animations.css">
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="logo-mark" id="avatarLetter">N</div>
+      <div class="brand-text">
+        <div class="name" id="profileName">NITHIN — PHYSIQUE OS</div>
+        <div class="sub" id="profileSub">Recomposition · Beginner · Bodyweight</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="pill-btn" id="todayDate"><b>Today</b></div>
+      <div class="pill-btn"><span class="num">Session</span> · <b id="sessionTitle">Full Body Burn</b></div>
+      <div class="streak-pill">🔥 <span id="streakVal" class="num">4</span> day streak</div>
+      <button class="icon-btn" id="btnOpenSettings" title="Profile Settings & Backup" aria-label="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD GRID -->
+  <main class="grid">
+
+    <!-- CARD 1: BODY WEIGHT -->
+    <section class="card c-weight">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">⚖️</span><span>Body Weight</span></div>
+        <button class="card-action-btn" id="btnLogWeight">+ Log Weight</button>
+      </div>
+      <div class="weight-now">
+        <span class="val num" id="weightVal">73.0</span>
+        <span class="unit">kg</span>
+      </div>
+      <div class="delta" id="weightDelta">▼ 0.4 kg vs last week</div>
+      <div class="progress-track"><div class="progress-fill" id="weightFill"></div></div>
+      <div class="progress-labels"><span id="weightStartLbl">75.0 kg start</span><span id="weightTargetLbl">70.0 kg target</span></div>
+      <div class="spark-wrap">
+        <div class="spark-label"><span>6-week trend</span><span>Fasted Morning</span></div>
+        <svg class="spark-svg" id="sparklineSvg" viewBox="0 0 240 46"></svg>
+      </div>
+    </section>
+
+    <!-- CARD 2: CALORIES -->
+    <section class="card c-cal">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">⚡</span><span>Calories</span></div>
+      </div>
+      <div class="cal-body">
+        <div class="ring-wrap">
+          <svg width="120" height="120" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="11"/>
+            <circle id="calRing" cx="60" cy="60" r="50" fill="none" stroke="url(#calGrad)" stroke-width="11" stroke-linecap="round"
+              stroke-dasharray="314.159" stroke-dashoffset="314.159" style="transition: stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1);"/>
+            <defs>
+              <linearGradient id="calGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#FF6A3D"/>
+                <stop offset="100%" stop-color="#FFC24B"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-center">
+            <span class="val num" id="calEaten">0</span>
+            <span class="lbl" id="calTargetLbl">of 2,260</span>
+          </div>
+        </div>
+        <div class="cal-stats">
+          <div class="row">Remaining <b id="calRemaining">2,260 kcal</b></div>
+          <div class="row">Est. burn <b>380 kcal</b></div>
+          <div class="row">Target <b>2,260 kcal</b></div>
+          <span class="phase-tag" id="phaseTag">Recomp · mild deficit</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 3: MACROS -->
+    <section class="card c-macro">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">🧬</span><span>Macros Target</span></div>
+      </div>
+      <div class="macro-row">
+        <div class="macro-head"><span class="lbl">Protein</span><span class="amt"><span id="pEaten">0</span><span id="pTarget">/150g</span></span></div>
+        <div class="macro-track"><div class="macro-fill fill-protein" id="pFill"></div></div>
+      </div>
+      <div class="macro-row">
+        <div class="macro-head"><span class="lbl">Carbs</span><span class="amt"><span id="cEaten">0</span><span id="cTarget">/250g</span></span></div>
+        <div class="macro-track"><div class="macro-fill fill-carb" id="cFill"></div></div>
+      </div>
+      <div class="macro-row">
+        <div class="macro-head"><span class="lbl">Fats</span><span class="amt"><span id="fEaten">0</span><span id="fTarget">/70g</span></span></div>
+        <div class="macro-track"><div class="macro-fill fill-fat" id="fFill"></div></div>
+      </div>
+    </section>
+
+    <!-- CARD 4: TODAY'S SESSION -->
+    <section class="card c-session">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">🏋️</span><span>Today's Session · Bodyweight Routine</span></div>
+        <button class="card-action-btn" id="btnAddExercise">+ Add Ex</button>
+      </div>
+      <div class="session-body">
+        <div class="ex-list" id="exList"></div>
+        <div class="stage">
+          <div class="stage-figure" id="stageFigure"></div>
+          <div class="stage-name" id="stageName">Bodyweight Squat</div>
+          <div class="stage-tags" id="stageTags"></div>
+          <div class="cue" id="stageCue"></div>
+          
+          <!-- Rest Timer Widget -->
+          <div class="workout-timer-widget">
+            <span class="timer-display" id="timerDisplay">00:45</span>
+            <div class="timer-controls">
+              <button class="btn-timer" id="btnTimerToggle">Start</button>
+              <button class="btn-timer" id="btnTimerPlus15">+15s</button>
+              <button class="btn-timer" id="btnTimerReset">↺</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARD 5: WATER INTAKE -->
+    <section class="card c-water">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">💧</span><span>Water Intake</span></div>
+      </div>
+      <div class="water-total">
+        <span class="val num" id="waterVal">0.0</span>
+        <span class="unit" id="waterTargetLbl">/ 4.0 L</span>
+      </div>
+      <div class="water-controls">
+        <button class="btn-water-add" id="btnAddWater250">+250ml</button>
+        <button class="btn-water-add" id="btnAddWater500">+500ml</button>
+        <button class="btn-water-add" id="btnAddWater1L">+1.0L</button>
+      </div>
+      <div class="glass-row" id="glassRow"></div>
+    </section>
+
+    <!-- CARD 6: FUEL PLAN -->
+    <section class="card c-fuel">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">🍛</span><span>Fuel Plan · Indian High Protein</span></div>
+        <button class="card-action-btn" id="btnAddMeal">+ Add Meal</button>
+      </div>
+      <div class="meal-list" id="mealList"></div>
+    </section>
+
+    <!-- CARD 7: SUPPLEMENTS -->
+    <section class="card c-supp">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">💊</span><span>Supplements</span></div>
+      </div>
+      <div class="supp-list" id="suppList"></div>
+    </section>
+
+    <!-- CARD 8: SLEEP & RECOVERY -->
+    <section class="card c-sleep">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">🌙</span><span>Sleep Cycle & Recovery</span></div>
+        <button class="card-action-btn" id="btnLogSleep">Log Sleep</button>
+      </div>
+      <div class="sleep-top">
+        <div class="sleep-stat">
+          <div class="val" id="sleepLastVal">8h 00m</div>
+          <div class="lbl" id="sleepLastWindow">Last night · 12:00 AM–8:00 AM</div>
+        </div>
+        <div class="sleep-stat">
+          <div class="val" id="sleepDebtVal" style="color:var(--green)">0h</div>
+          <div class="lbl">Sleep debt</div>
+        </div>
+        <div class="sleep-stat">
+          <div class="val" id="sleepGoalVal">8h</div>
+          <div class="lbl">Goal</div>
+        </div>
+      </div>
+      <div class="sleep-chart" id="sleepChart"></div>
+      <div class="breakdown-lbl">Sleep stages — last night</div>
+      <div class="breakdown-bar">
+        <div class="bd-seg" id="bdDeepSeg" style="width:22%; background:#9B7BFF;"></div>
+        <div class="bd-seg" id="bdRemSeg" style="width:20%; background:#4DD8FF;"></div>
+        <div class="bd-seg" id="bdLightSeg" style="width:58%; background:rgba(155,123,255,0.28);"></div>
+      </div>
+      <div class="bd-legend">
+        <span><i class="dot" style="background:#9B7BFF;"></i><span id="bdDeepLbl">Deep 22%</span></span>
+        <span><i class="dot" style="background:#4DD8FF;"></i><span id="bdRemLbl">REM 20%</span></span>
+        <span><i class="dot" style="background:rgba(155,123,255,0.5);"></i><span id="bdLightLbl">Light 58%</span></span>
+      </div>
+    </section>
+
+    <!-- CARD 9: COACH FORGE INSIGHTS -->
+    <section class="card c-insight">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">🎯</span><span>Coach Forge Insights</span></div>
+      </div>
+      <div class="insight-list" id="insightList"></div>
+    </section>
+
+  </main>
+</div>
+
+<script type="module" src="/src/js/app.js"></script>
+</body>
+</html>
