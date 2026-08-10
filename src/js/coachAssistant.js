@@ -1,5 +1,5 @@
 /* ============================================================
-   PHYSIQUE OS - COACH FORGE ASSISTANT WIDGET (GROQ AI POWERED)
+   PHYSIQUE OS - COACH FORGE ASSISTANT WIDGET (FORMATTED)
    ============================================================ */
 
 import { GroqService } from './groqService.js';
@@ -27,18 +27,38 @@ export const presetCoachQuestions = [
   }
 ];
 
+export function formatMarkdownToHTML(text) {
+  if (!text) return '';
+  let html = text;
+
+  // Convert bold **text** to <b>text</b>
+  html = html.replace(/\*\*(.*?)\*\*/g, '<b style="color:var(--text); font-weight:700;">$1</b>');
+
+  // Convert italic *text* or _text_ to <i>text</i>
+  html = html.replace(/\*(.*?)\*/g, '<i>$1</i>');
+
+  // Convert numbered lists e.g. 1. **Title** to structured rows
+  html = html.replace(/^(\d+)\.\s+(.*)$/gm, '<div style="margin-top:6px; margin-left:6px; display:flex; gap:6px;"><span style="color:var(--gold); font-weight:700;">$1.</span><span>$2</span></div>');
+
+  // Convert bullet points - text or * text to structured bullets
+  html = html.replace(/^[\-\*]\s+(.*)$/gm, '<div style="margin-top:4px; margin-left:6px; display:flex; gap:6px;"><span style="color:var(--ember); font-weight:700;">•</span><span>$1</span></div>');
+
+  // Convert newlines to clean break lines
+  html = html.replace(/\n/g, '<br/>');
+
+  return html;
+}
+
 export async function getCoachAnswer(questionText, state, history = []) {
-  // If Groq API Key is configured, use Groq Llama AI Inference!
   if (GroqService.hasKey()) {
     try {
       const response = await GroqService.chatCompletion(questionText, state, history);
-      return response;
+      return formatMarkdownToHTML(response);
     } catch (err) {
       console.warn('Groq API Call Failed, using local fallback:', err);
     }
   }
 
-  // Local Rule Engine Fallback
   const qLower = questionText.toLowerCase();
   
   if (qLower.includes('protein') || qLower.includes('missing protein')) {
@@ -46,19 +66,23 @@ export async function getCoachAnswer(questionText, state, history = []) {
     let eaten = 0;
     state.daily.meals.forEach(m => { if (m.eaten) eaten += m.p; });
     const rem = Math.max(0, proteinTarget - eaten);
-    return `You currently have ${eaten}g protein logged out of your ${proteinTarget}g target (${rem}g remaining). Adding 1 scoop whey or 3 egg whites will close the gap instantly.`;
+    return formatMarkdownToHTML(`You currently have **${eaten}g protein** logged out of your **${proteinTarget}g target** (${rem}g remaining). Adding 1 scoop whey or 3 egg whites will close the gap instantly.`);
   }
 
   if (qLower.includes('sleep') || qLower.includes('tired')) {
     const sleep = state.daily.sleepLastNight ? state.daily.sleepLastNight.hours : 8.0;
     if (sleep < 7.0) {
-      return `You logged only ${sleep}h sleep last night. Prioritize an extra 30-45 mins of sleep tonight — inadequate sleep elevates cortisol and slows muscle repair.`;
+      return formatMarkdownToHTML(`You logged only **${sleep}h sleep** last night. Prioritize an extra 30-45 mins of sleep tonight — inadequate sleep elevates cortisol and slows muscle repair.`);
     }
-    return `Your sleep is looking solid (${sleep}h logged). Keep bedtimes consistent within 30 minutes every night for maximum growth hormone output!`;
+    return formatMarkdownToHTML(`Your sleep is looking solid (**${sleep}h logged**). Keep bedtimes consistent within 30 minutes every night for maximum growth hormone output!`);
   }
 
   const match = presetCoachQuestions.find(p => qLower.includes(p.q.toLowerCase().substring(0, 15)));
-  if (match) return match.a;
+  if (match) return formatMarkdownToHTML(match.a);
 
-  return `Great question! For Body Recomposition (${state.profile.phase}), the golden rules are: (1) Hit your ${state.profile.proteinTarget}g protein daily, (2) Maintain a mild deficit of ~300-400 kcal, (3) Progressive overload on bodyweight sets, and (4) Hydrate with ${state.profile.waterTarget}L water. Focus on consistency!`;
+  return formatMarkdownToHTML(`Great question! For Body Recomposition (${state.profile.phase}), the golden rules are:
+1. Hit your **${state.profile.proteinTarget}g protein** daily
+2. Maintain a mild deficit of **~300-400 kcal**
+3. Progressive overload on bodyweight sets
+4. Hydrate with **${state.profile.waterTarget}L water**`);
 }

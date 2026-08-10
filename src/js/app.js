@@ -1,5 +1,5 @@
 /* ============================================================
-   PHYSIQUE OS - MAIN APPLICATION CONTROLLER (GROQ AI INTEGRATED)
+   PHYSIQUE OS - MAIN APPLICATION CONTROLLER (GROQ AI FORMATTED)
    ============================================================ */
 
 import { store, presetRoutines } from './store.js';
@@ -8,7 +8,7 @@ import { timer } from './timer.js';
 import { generateInsights } from './insights.js';
 import { modal } from './modal.js';
 import { focusMode } from './focusMode.js';
-import { getCoachAnswer, presetCoachQuestions } from './coachAssistant.js';
+import { getCoachAnswer, presetCoachQuestions, formatMarkdownToHTML } from './coachAssistant.js';
 import { GroqService } from './groqService.js';
 
 class PhysiqueApp {
@@ -159,11 +159,12 @@ class PhysiqueApp {
 
       try {
         const briefingText = await GroqService.generateDailyBriefing(store.state);
+        const formatted = formatMarkdownToHTML(briefingText);
         if (listEl) {
           listEl.innerHTML = `
             <div class="insight-item" style="border-color:var(--gold); background:rgba(255,194,75,0.06);">
               <div class="dot-mark" style="background:var(--gold)"></div>
-              <div><b>⚡ Groq AI Daily Critique:</b><br/>${briefingText.replace(/\n/g, '<br/>')}</div>
+              <div><b style="color:var(--gold)">⚡ Groq AI Daily Critique:</b><br/>${formatted}</div>
             </div>
           ` + listEl.innerHTML;
         }
@@ -223,7 +224,7 @@ class PhysiqueApp {
     const addMsg = (text, sender = 'bot') => {
       const div = document.createElement('div');
       div.className = `chat-msg ${sender}`;
-      div.innerHTML = text.replace(/\n/g, '<br/>');
+      div.innerHTML = sender === 'bot' ? formatMarkdownToHTML(text) : text;
       messages.appendChild(div);
       messages.scrollTop = messages.scrollHeight;
     };
@@ -246,7 +247,6 @@ class PhysiqueApp {
         typingMsg.remove();
         addMsg(ans, 'bot');
 
-        // Keep chat history for context
         chatHistory.push({ role: 'user', content: q });
         chatHistory.push({ role: 'assistant', content: ans });
         if (chatHistory.length > 10) chatHistory.splice(0, 2);
@@ -300,7 +300,6 @@ class PhysiqueApp {
   render(state) {
     const { profile, daily, weightLogs, bodyMeasurements, sleepHistory, activeRoutineId } = state;
 
-    // Header & AI Status Badge
     if (this.dom.avatarLetter) this.dom.avatarLetter.textContent = profile.avatarLetter || 'N';
     if (this.dom.profileName) this.dom.profileName.textContent = `${profile.name.toUpperCase()} — PHYSIQUE OS`;
     if (this.dom.profileSub) this.dom.profileSub.textContent = `${profile.phase} · ${profile.experience} · ${profile.workoutType}`;
@@ -316,7 +315,6 @@ class PhysiqueApp {
       }
     }
 
-    // Weight
     const currentWeight = weightLogs.length > 0 ? weightLogs[weightLogs.length - 1].weight : profile.startWeight;
     if (this.dom.weightVal) this.dom.weightVal.textContent = currentWeight.toFixed(1);
     
@@ -347,7 +345,6 @@ class PhysiqueApp {
       if (this.dom.measHips) this.dom.measHips.textContent = `${lastM.hips} cm`;
     }
 
-    // Calories & Macros
     let calEaten = 0, pEaten = 0, cEaten = 0, fEaten = 0;
     daily.meals.forEach(m => {
       if (m.eaten) {

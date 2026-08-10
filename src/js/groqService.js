@@ -8,13 +8,11 @@ const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
 
 export class GroqService {
   static getKey() {
-    // Auto-detect if groq_key is provided via URL parameter e.g. ?groq_key=gsk_...
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const urlKey = urlParams.get('groq_key');
       if (urlKey) {
         this.setKey(urlKey);
-        // Clean URL bar without page reload
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     } catch (e) {}
@@ -63,7 +61,7 @@ export class GroqService {
     const sleepDebt = Math.max(0, profile.sleepGoal - sleepHours);
     const lastMeas = bodyMeasurements.length > 0 ? bodyMeasurements[bodyMeasurements.length - 1] : null;
 
-    return `You are Coach Forge, an elite Body Recomposition AI Coach powered by Groq (Llama 3.3 70B). You specialize in evidence-based progressive overload bodyweight training, Indian high-protein nutrition, fat loss, and muscle retention.
+    return `You are Coach Forge, an executive high-performance Body Recomposition AI Coach powered by Groq. You specialize in evidence-based progressive overload bodyweight training, Indian high-protein nutrition, fat loss, and muscle retention.
 
 USER PROFILE & LIVE TODAY METRICS:
 - Name: ${profile.name}
@@ -78,11 +76,11 @@ USER PROFILE & LIVE TODAY METRICS:
 - Last Night Sleep: ${sleepHours}h (Sleep Debt: ${sleepDebt.toFixed(1)}h)
 ${lastMeas ? `- Body Measurements: Waist ${lastMeas.waist}cm, Chest ${lastMeas.chest}cm, Biceps ${lastMeas.biceps}cm` : ''}
 
-INSTRUCTIONS:
-1. Provide punchy, encouraging, hyper-specific, evidence-based responses.
-2. Consider Nithin's exact remaining protein, calories, hydration, and workout state in your answers.
-3. If recommending Indian meals, focus on accessible high-protein eggetarian/chicken options (Eggs, Paneer, Whey, Soya Chunks, Chicken, Curd, Oats, Moong Dal).
-4. Keep advice practical, crisp, and formatted cleanly with markdown bolding.`;
+CRITICAL FORMATTING INSTRUCTIONS:
+1. Speak in a sleek, ultra-professional, encouraging executive coach tone.
+2. DO NOT output raw markdown asterisks like **text** or lists with raw asterisks. Keep text clean and formatted.
+3. Keep responses concise (max 3-4 bullet points or short paragraphs).
+4. Tailor every answer directly to Nithin's remaining protein, calories, water, and workout progress for today.`;
   }
 
   /* Call Groq Chat Completions API */
@@ -110,8 +108,8 @@ INSTRUCTIONS:
       body: JSON.stringify({
         model: model,
         messages: messages,
-        temperature: 0.7,
-        max_tokens: 600
+        temperature: 0.6,
+        max_tokens: 500
       })
     });
 
